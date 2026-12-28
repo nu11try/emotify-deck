@@ -76,4 +76,9 @@ function requestKey(permission, details) {
   return null;
 }
 
-module.exports = { home, isService, isProvider, allowedNavigation, secureURL, invitation, getPrefs, zoomLevels, requestKey, checkPermission, yandexScreen };
+function keyboardShortcut(input, deckMode) {
+  return deckMode && input.type === 'keyDown' && input.key === 'F9' && !input.isAutoRepeat
+    && !input.control && !input.meta && !input.shift && !input.alt;
+}
+
+module.exports = { home, isService, isProvider, allowedNavigation, secureURL, invitation, getPrefs, zoomLevels, requestKey, checkPermission, yandexScreen, keyboardShortcut };

@@ -31,17 +31,31 @@ function Mark() {
   );
 }
 
-function openApp() {
+function openApp(keyboard = false) {
   const shortcut = appStore.allApps.find(a => a.appid >= 0x80000000 && a.display_name === "Emotify Deck");
   if (!shortcut?.gameid) throw new Error("Не найден ярлык Emotify Deck в Steam");
-  if (SteamUIStore.RunningApps.some(a => a.appid === shortcut.appid)) {
-    SteamUIStore.SetRunningApp(shortcut.appid);
-    SteamUIStore.NavigateToRunningApp(false);
+  const running = SteamUIStore.RunningApps.some(a => a.appid === shortcut.appid);
+  if (keyboard && !running) throw new Error("Сначала запусти Emotify из Steam");
+  if (running) {
+    if (!keyboard || SteamUIStore.MainRunningAppID !== shortcut.appid) {
+      SteamUIStore.SetRunningApp(shortcut.appid);
+      SteamUIStore.NavigateToRunningApp(false);
+    }
   } else {
     // SteamURL_RunGameIdOrJumplist. Keep the 64-bit shortcut ID as a string.
     SteamClient.Apps.RunGame(shortcut.gameid, "", 0, 404);
   }
   Navigation.CloseSideMenus();
+  if (keyboard) {
+    // Let the menu release focus before Steam targets the active application.
+    // Do not open the keyboard over a game if the user has switched away.
+    window.setTimeout(() => {
+      if (SteamUIStore.MainRunningAppID === shortcut.appid &&
+          SteamUIStore.RunningApps.some(a => a.appid === shortcut.appid)) {
+        SteamClient.URL.ExecuteSteamURL("steam://open/keyboard");
+      }
+    }, 300);
+  }
 }
 
 function Panel() {
@@ -115,12 +129,12 @@ function Panel() {
 
   const status = !mixer ? "Проверяю…" : !mixer.running ? "Не запущено"
     : mixer.capture ? (mixer.mic ? "Микрофон включён" : "Микрофон выключен") : "Запущено";
-  const onLaunch = () => {
+  const onLaunch = (keyboard = false) => {
     try {
       setLaunchError("");
-      openApp();
+      openApp(keyboard);
     } catch (e) {
-      setLaunchError(e instanceof Error && e.message.startsWith("Не найден")
+      setLaunchError(e instanceof Error && /^(Не найден|Сначала запусти)/.test(e.message)
         ? e.message : "Не удалось открыть Emotify");
     }
   };
@@ -136,8 +150,20 @@ function Panel() {
           </div>
         </PanelSectionRow>
         <PanelSectionRow data-emotify-launch="">
-          <ButtonItem layout="below" onClick={onLaunch}>
+          <ButtonItem layout="below" onClick={() => onLaunch()}>
             {mixer?.running ? "Перейти в Emotify" : "Запустить Emotify"}
+          </ButtonItem>
+        </PanelSectionRow>
+        <PanelSectionRow data-emotify-keyboard="">
+          <ButtonItem layout="below" disabled={!mixer?.running} onClick={() => onLaunch(true)}>
+            <span style={{ display: "flex", gap: 9, alignItems: "center", justifyContent: "center" }}>
+              <svg width="20" height="15" viewBox="0 0 24 18" fill="none" stroke="currentColor"
+                strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                <rect x="1" y="1" width="22" height="16" rx="3"/>
+                <path d="M5 5h.2M9.6 5h.2M14.2 5h.2M18.8 5h.2M5 9h.2M9.6 9h.2M14.2 9h.2M18.8 9h.2M8 13h8"/>
+              </svg>
+              Клавиатура
+            </span>
           </ButtonItem>
         </PanelSectionRow>
       </PanelSection>

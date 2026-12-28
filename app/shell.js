@@ -61,12 +61,12 @@ async function startTest() {
   }
 }
 
-function shortcuts(mac) {
+function shortcuts(mac, deckMode) {
   $('#how').textContent = mac
     ? 'Войди в голосовую комнату и переключись в игру. Разговор продолжится, пока приложение открыто.'
     : 'Войди в голосовую комнату. Нажми STEAM и запусти игру из библиотеки. Чтобы вернуться, выбери Emotify Deck в меню STEAM.';
   const keys = mac ? [['⌘ + Tab', 'Сменить окно'], ['⌘ + I', 'Ввести приглашение'], ['F8', 'Звук Emotify'], ['⌘ + / −', 'Изменить масштаб']]
-    : [['STEAM + X', 'Клавиатура'], ['STEAM + трекпад', 'Курсор справа'], ['STEAM + R2', 'Левый клик']];
+    : [[deckMode ? 'STEAM + X / F9' : 'STEAM + X', 'Клавиатура'], ['STEAM + трекпад', 'Курсор справа'], ['STEAM + R2', 'Левый клик']];
   $('#shortcuts').replaceChildren();
   for (const [label, caption] of keys) {
     const row = document.createElement('div');
@@ -129,7 +129,7 @@ function render(state) {
   if (modal) showDialog(panel, state.link);
   if (panel === 'settings') {
     if (changed) {
-      shortcuts(state.mac);
+      shortcuts(state.mac, state.deckMode);
       restarting = false;
       $('#reset').textContent = 'Сбросить разрешения';
     }

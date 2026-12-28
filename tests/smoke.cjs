@@ -66,6 +66,22 @@ async function smoke() {
       });
     assert.equal(new URL(web.getURL()).origin, 'https://emotify.ru');
     assert(await site('typeof require === "undefined" && typeof process === "undefined" && !window.deck && isSecureContext'));
+    // Verify the ordinary sign-in path without credentials or form submission.
+    const form = await site(`(() => {
+      const email = document.querySelector('input[type=email], input[autocomplete=username], input[placeholder*="@"]');
+      const password = document.querySelector('input[type=password]');
+      const visible = el => !!el?.getClientRects().length;
+      const fields = [email, password].map(el => {
+        if (!visible(el) || el.disabled || el.readOnly) return false;
+        el.focus();
+        return document.activeElement === el;
+      });
+      password?.blur();
+      const login = [...document.querySelectorAll('button')].some(b => visible(b) && b.innerText.trim() === 'Войти');
+      return { fields, login };
+    })()`);
+    assert.deepEqual(form, { fields: [true, true], login: true });
+    console.log('Email and password fields accept focus, sign-in button present');
     console.log('Emotify login OK',view.getBounds(),await site('!!window.RTCPeerConnection && !!navigator.mediaDevices'));
     await capture('site',web);
     await capture('bar',bar);

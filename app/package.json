@@ -1,7 +1,7 @@
 {
   "name": "emotify-deck",
   "productName": "Emotify Deck",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Неофициальный клиент Emotify для Steam Deck и Mac",
   "private": true,
   "main": "main.cjs"

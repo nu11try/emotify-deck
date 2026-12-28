@@ -4,7 +4,7 @@ const { app, Menu, BrowserWindow, WebContentsView, ipcMain, session, shell, syst
 const { readFileSync, writeFileSync, renameSync } = require('node:fs');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { home, isService, isProvider, allowedNavigation, secureURL, invitation, getPrefs, zoomLevels, requestKey, checkPermission, yandexScreen } = require('./policy.cjs');
+const { home, isService, isProvider, allowedNavigation, secureURL, invitation, getPrefs, zoomLevels, requestKey, checkPermission, yandexScreen, keyboardShortcut } = require('./policy.cjs');
 const { chooseYandexMethod } = require('./yandex.cjs');
 
 const name = 'Emotify Deck';
@@ -317,6 +317,14 @@ async function start() {
   });
   function keyboard(event, input) {
     if (input.type !== 'keyDown' || input.isAutoRepeat) return;
+    if (keyboardShortcut(input, deckMode) && win.isFocused()) {
+      event.preventDefault();
+      // Only a local keypress can request the keyboard. No URL comes from the site.
+      void shell.openExternal('steam://open/keyboard').catch(() => {
+        console.warn('Не удалось вызвать клавиатуру Steam по F9');
+      });
+      return;
+    }
     const key = input.key;
     const mod = mac ? input.meta : input.control;
     let action, value;

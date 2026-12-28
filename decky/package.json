@@ -1,6 +1,6 @@
 {
   "name": "emotify-deck-controls",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Управление Emotify Deck из меню быстрого доступа Steam",
   "private": true,
   "type": "module",

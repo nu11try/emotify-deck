@@ -1,0 +1,10 @@
+{
+  "name": "Emotify",
+  "author": "Emotify Deck",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["audio", "chat"],
+    "description": "Запуск Emotify Deck и управление звуком и микрофоном во время игры."
+  }
+}

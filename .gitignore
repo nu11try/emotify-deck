@@ -1,0 +1,17 @@
+.build/
+dist/
+.DS_Store
+__pycache__/
+node_modules/
+.env
+.env.*
+!.env.example
+.ssh/
+*.pem
+*.key
+*.p12
+*.log
+.venv/
+.idea/
+.vscode/
+*.py[cod]

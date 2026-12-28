@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Local WebRTC test</title>
+<style>body{background:#121621;color:#ecf8ff;text-align:center;padding:20vh;font:20px sans-serif}</style>
+<p>Emotify Deck · Проверка фонового режима</p>
+<script>
+const result = {ready:false, messages:0};
+async function denied(constraints) {
+  try {
+    const s = await navigator.mediaDevices.getUserMedia(constraints);
+    s.getTracks().forEach(t => t.stop());
+    return false;
+  } catch (e) { return e.name === 'NotAllowedError'; }
+}
+const videoDenied = () => denied({video:true});
+const audioDenied = () => denied({audio:true});
+let receiver, blocks = 0, audible = 0;
+function start() {
+  loop().catch(e => result.error = String(e));
+}
+async function loop() {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+  const a = new RTCPeerConnection({iceServers:[]});
+  const b = new RTCPeerConnection({iceServers:[]});
+  receiver = b;
+  const backlog = [];
+  a.onicecandidate = ({candidate}) => {
+    if (!candidate) return;
+    if (b.remoteDescription) b.addIceCandidate(candidate);
+    else backlog.push(candidate);
+  };
+  b.onicecandidate = ({candidate}) => { if (candidate) a.addIceCandidate(candidate); };
+  const ctx = new AudioContext();
+  // Consume the decoded track and emit only silence to the OS.
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([`
+    class Counter extends AudioWorkletProcessor {
+      process(input) {
+        const samples = input[0][0];
+        if (samples?.length) this.port.postMessage(samples.some(s => Math.abs(s) > 0.001));
+        return true;
+      }
+    }
+    registerProcessor('tap', Counter);
+  `], {type:'text/javascript'})));
+  const tap = new AudioWorkletNode(ctx, 'tap');
+  tap.port.onmessage = ({ data }) => { ++blocks; if (data) ++audible; };
+  tap.connect(ctx.destination);
+  await ctx.resume();
+  b.ontrack = event => {
+    // Chromium requires a media element sink to start WebRTC audio playout.
+    const sink = document.body.appendChild(document.createElement('audio'));
+    sink.muted = true;
+    sink.srcObject = event.streams[0];
+    sink.play();
+    ctx.createMediaStreamSource(event.streams[0]).connect(tap);
+  };
+  for (const track of stream.getTracks()) a.addTrack(track, stream);
+  const channel = a.createDataChannel('local');
+  b.ondatachannel = e => {
+    e.channel.onmessage = ({ data }) => {
+      if (data === 'тест') {
+        result.messages++;
+        if (result.messages >= 5) result.ready = true;
+      }
+    };
+  };
+  channel.onopen = () => setInterval(() => channel.send('тест'), 140);
+  await a.setLocalDescription(await a.createOffer());
+  await b.setRemoteDescription(a.localDescription);
+  for (const c of backlog) await b.addIceCandidate(c);
+  await b.setLocalDescription(await b.createAnswer());
+  await a.setRemoteDescription(b.localDescription);
+}
+async function snapshot() {
+  const stats = await receiver.getStats();
+  for (const report of stats.values()) {
+    if (report.type === 'inbound-rtp' && report.kind === 'audio') {
+      return { bytes:report.bytesReceived, samples:report.totalSamplesReceived, energy:report.totalAudioEnergy, blocks, audible, messages:result.messages, visibility:document.visibilityState };
+    }
+  }
+  throw new Error('No inbound audio');
+}
+</script>

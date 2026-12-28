@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="shell.css">
+  <title>Emotify Deck</title>
+</head>
+<body>
+  <svg width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m9.5 14.5 5-5m-8 1.5-2.8 2.8a4.6 4.6 0 0 0 6.5 6.5l2.8-2.8M11 6.5l2.8-2.8a4.6 4.6 0 1 1 6.5 6.5L17.5 13"/></symbol>
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13-.5q3 3.5 0 7m3-10q6 6.5 0 13"/></symbol>
+    <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13.5.5 5 5m0-5-5 5"/></symbol>
+    <symbol id="adjust" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10m-18 10h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3"/></symbol>
+    <symbol id="pad" viewBox="0 0 24 24"><path d="M8 5h8q4 0 5 5l1 6c.6 3.5-2 5-4 3l-2.7-3H8.7L6 19c-2 2-4.6.5-4-3l1-6q1-5 5-5Zm-2.5 5.5h4m-2-2v4m7.5-.7h.15m2.5-2.5h.15"/></symbol>
+    <symbol id="reload" viewBox="0 0 24 24"><path d="M20 6v5h-5m4.7-.5a8 8 0 1 0-.8 5"/></symbol>
+    <symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M9 21h6m-3 0v-3"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+  </svg>
+  <header>
+    <div class="brand"><img src="mark.svg" alt="" width="31" height="31">Emotify <span>Deck</span></div>
+    <div class="nav">
+      <button data-act="back" class="square" title="Назад" aria-label="Назад" disabled><svg><use href="#left"/></svg></button>
+      <button data-act="forward" class="square" title="Вперёд" aria-label="Вперёд" disabled><svg><use href="#right"/></svg></button>
+    </div>
+    <button id="provider" class="quiet" data-act="home" hidden title="Вернуться в Emotify"><svg><use href="#lock"/></svg><span></span></button>
+    <div class="spacer"></div>
+    <button id="ya" data-act="yandex-qr" hidden>Войти по QR-коду</button>
+    <button data-act="invite"><svg><use href="#link"/></svg>Приглашение</button>
+    <button data-act="mute" id="sound" title="Включить или выключить звук Emotify (F8)"><svg><use href="#speaker"/></svg><span>Звук</span></button>
+    <button data-act="settings" class="square" title="Настройки (F10)" aria-label="Настройки"><svg><use href="#adjust"/></svg></button>
+  </header>
+  <main>
+    <section id="loading" class="center">
+      <img src="mark.svg" width="78" alt="">
+      <h1>Emotify Deck</h1>
+      <div class="track"><span></span></div>
+      <p>Подключаемся к Emotify…</p>
+    </section>
+    <section id="error" class="center" hidden>
+      <img src="mark.svg" width="72" alt="">
+      <h1>Нет подключения к Emotify</h1>
+      <p>Проверь подключение к интернету и попробуй ещё раз.</p>
+      <p id="reason"></p>
+      <button class="primary" data-act="reload"><svg><use href="#reload"/></svg>Повторить</button>
+    </section>
+    <section id="invite" class="sheet" hidden>
+      <button class="square close" data-act="cancel" aria-label="Закрыть"><svg><use href="#cross"/></svg></button>
+      <svg class="symbol"><use href="#link"/></svg>
+      <h1>Войти по приглашению</h1>
+      <p>Вставь ссылку или код от друзей. Переход к приглашению прервёт текущий звонок.</p>
+      <form>
+        <label for="url">Ссылка или код</label>
+        <input type="text" name="url" id="url" maxlength="512" placeholder="https://emotify.ru/invite/…" autocomplete="off" spellcheck="false">
+        <p id="badUrl" hidden>Нужен код или ссылка emotify.ru/invite/… либо emotify.ru/teammates/room/…</p>
+        <div class="actions"><button type="button" class="quiet" data-act="cancel">Отмена</button><button type="submit" class="primary">Открыть приглашение</button></div>
+      </form>
+    </section>
+    <section id="confirm" class="sheet" hidden>
+      <img src="mark.svg" width="48" alt="">
+      <h1></h1>
+      <p></p>
+      <div class="actions">
+        <button id="decline" class="quiet" data-act="cancel">Отмена</button>
+        <button id="accept" class="primary" data-act="allow">Разрешить</button>
+      </div>
+    </section>
+    <section id="settings" hidden>
+      <div class="row heading">
+        <h1>Настройки приложения</h1>
+        <button data-act="cancel" class="square" aria-label="Закрыть"><svg><use href="#cross"/></svg></button>
+      </div>
+      <div class="columns">
+        <div class="box">
+          <h2><svg><use href="#mic"/></svg>Микрофон</h2>
+          <div class="row"><p id="meterText">Проверка системного входа</p><button id="test">Проверить</button></div>
+          <div class="meter" role="meter" aria-label="Уровень микрофона" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+          <p>Тест длится 10 секунд. Звук остаётся на устройстве. Для разговора выбери микрофон в самом Emotify.</p>
+          <hr>
+          <div class="row">
+            <h2><svg><use href="#monitor"/></svg>Масштаб</h2>
+            <div class="zoom">
+              <button data-zoom="-1" aria-label="Уменьшить">−</button>
+              <button data-zoom="0" title="Сбросить масштаб">100%</button>
+              <button data-zoom="1" aria-label="Увеличить">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="box tips">
+          <h2><svg><use href="#pad"/></svg>Во время игры</h2>
+          <p id="how"></p>
+          <div id="shortcuts"></div>
+        </div>
+      </div>
+      <div class="footer">
+        <div>Emotify Deck <span>·</span> Неофициальный клиент</div>
+        <button class="quiet" id="reset" hidden>Сбросить разрешения</button>
+        <button data-act="reload" class="quiet" title="Прервёт текущий разговор"><svg><use href="#reload"/></svg>Обновить страницу</button>
+      </div>
+    </section>
+  </main>
+  <script src="shell.js"></script>
+</body>
+</html>
